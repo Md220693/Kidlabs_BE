@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:Cyber%40321@localhost:5432/mydb?schema=public"
+}
+
+model User {
+  name                  String
+  email                 String         @unique
+  password              String
+  phone                 String?        @unique
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  userId                Int            @id @default(autoincrement())
+  notifications         Notification[]
+  orders                Order[]
+  tickets               Ticket[]
+  tokens                Token[]
+  roles                 UserRole[]
+  events                Event[]
+}
+
+model Role {
+  name        String           @unique
+  description String?
+  roleId      Int              @id @default(autoincrement())
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  name         String           @unique
+  description  String?
+  permissionId Int              @id @default(autoincrement())
+  roles        RolePermission[]
+}
+
+model UserRole {
+  userId     Int
+  roleId     Int
+  userRoleId Int  @id @default(autoincrement())
+  role       Role @relation(fields: [roleId], references: [roleId])
+  user       User @relation(fields: [userId], references: [userId])
+
+  @@unique([userId, roleId])
+}
+
+model RolePermission {
+  roleId           Int
+  permissionId     Int
+  rolePermissionId Int        @id @default(autoincrement())
+  permission       Permission @relation(fields: [permissionId], references: [permissionId])
+  role             Role       @relation(fields: [roleId], references: [roleId])
+
+  @@unique([roleId, permissionId])
+}
+
+model Event {
+  title                 String
+  description           String?
+  banner                String?
+  category              String?
+  startDate             DateTime
+  endDate               DateTime
+  status                String         @default("upcoming")
+
+  createdBy             Int
+  creator               User           @relation(fields: [createdBy], references: [userId])
+
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  venueId               Int?
+  eventId               Int            @id @default(autoincrement())
+  venue                 Venue?         @relation(fields: [venueId], references: [venueId])
+  sessions              EventSession[]
+  tickets               Ticket[]
+}
+
+model Venue {
+  name      String
+  address   String
+  city      String
+  state     String
+  country   String
+  pincode   String
+  latitude  Float?
+  longitude Float?
+  venueId   Int     @id @default(autoincrement())
+  events    Event[]
+}
+
+model EventSession {
+  title          String
+  startTime      DateTime
+  endTime        DateTime
+  eventId        Int
+  eventSessionId Int      @id @default(autoincrement())
+  event          Event    @relation(fields: [eventId], references: [eventId])
+}
+
+model Ticket {
+  type      String
+  price     Float
+  quantity  Int
+  remaining Int
+  qrCode    String?
+  eventId   Int
+  userId    Int?
+  ticketId  Int     @id @default(autoincrement())
+  orders    Order[]
+  event     Event   @relation(fields: [eventId], references: [eventId])
+  user      User?   @relation(fields: [userId], references: [userId])
+}
+
+model Order {
+  userId                Int
+  ticketId              Int
+  status                String   @default("pending")
+  amount                Float
+  createdAt             DateTime @default(now())
+  orderId               Int      @id @default(autoincrement())
+  ticket                Ticket   @relation(fields: [ticketId], references: [ticketId])
+  user                  User     @relation(fields: [userId], references: [userId])
+  payment               Payment?
+}
+
+model Payment {
+  orderId     Int       @id @default(autoincrement())
+  provider    String
+  referenceId String?
+  status      String    @default("initiated")
+  amount      Float
+  paidAt      DateTime?
+  order       Order     @relation(fields: [orderId], references: [orderId])
+}
+
+model Notification {
+  userId         Int
+  title          String
+  message        String
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  notificationId Int      @id @default(autoincrement())
+  user           User     @relation(fields: [userId], references: [userId])
+}
+
+model Token {
+  tokenId     Int      @id @default(autoincrement())
+  token       String   @unique
+  userId      Int
+  type        String
+  expires     DateTime
+  blacklisted Boolean  @default(false)
+  user        User     @relation(fields: [userId], references: [userId])
+}
