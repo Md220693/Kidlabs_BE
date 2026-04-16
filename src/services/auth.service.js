@@ -45,7 +45,7 @@ const loginUserWithEmailAndPassword = async (email, password) => {
       },
     },
   });
- // console.log(user, "yha maine call kia hai")
+
   if (!user) {
     throw new ApiError(httpStatus.UNAUTHORIZED, "Incorrect email or password");
   }
@@ -56,20 +56,24 @@ const loginUserWithEmailAndPassword = async (email, password) => {
     throw new ApiError(httpStatus.UNAUTHORIZED, "Incorrect email or password");
   }
 
-  // ✅ Extract roles
-  const roles = user.roles.map((ur) => ur.role.name);
+  // ✅ roles with ID
+  const roles = user.roles.map((ur) => ({
+    roleId: ur.role.roleId,
+    name: ur.role.name
+  }));
 
-  // ✅ Extract permissions
+  // ✅ permissions
   const permissions = user.roles.flatMap((ur) =>
     ur.role.permissions.map((rp) => rp.permission.name)
   );
 
   const uniquePermissions = [...new Set(permissions)];
 
-  user.roles = roles;
-  user.permissions = uniquePermissions;
-
-  return user;
+  return {
+    ...user,
+    roles,
+    permissions: uniquePermissions
+  };
 };
 
 /**
